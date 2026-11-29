@@ -1,0 +1,12 @@
+{
+  "sections": {
+    "layout": {
+      "type": "layout",
+      "settings": {
+        "script_url": "",
+        "noscript": "LAYOUT needs JavaScript turned on."
+      }
+    }
+  },
+  "order": ["layout"]
+}

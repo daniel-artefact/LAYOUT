@@ -1,0 +1,51 @@
+{%- comment -%}
+  ARTEFACT LAYOUT: chainstay layout tool, drawn top view, printed 1:1.
+  The app file is set in the Script URL setting (a file in Content > Files; assets/layout.js is only a fallback), built from the LAYOUT source (build_shopify.py).
+  It runs in an iframe, so theme styles and app styles can't touch each other. Designs stay in the visitor's browser.
+{%- endcomment -%}
+<div class="layout-section" {{ section.shopify_attributes }}>
+  <layout-app class="layout-section__app"></layout-app>
+  <noscript><p>{{ section.settings.noscript | escape }}</p></noscript>
+</div>
+
+{% stylesheet %}
+  .layout-section {
+    background: #161513;
+  }
+  .layout-section__app {
+    display: block;
+    height: calc(100svh - var(--header-group-height, var(--header-height, 0px)));
+    min-height: 640px;
+  }
+{% endstylesheet %}
+
+{%- liquid
+  assign layout_src = section.settings.script_url | strip
+  if layout_src == blank
+    assign layout_src = 'layout.js' | asset_url
+  endif
+-%}
+<script src="{{ layout_src }}" defer></script>
+
+{% schema %}
+{
+  "name": "LAYOUT",
+  "tag": "section",
+  "class": "section-layout",
+  "settings": [
+    {
+      "type": "text",
+      "id": "script_url",
+      "label": "Script URL",
+      "info": "The LAYOUT app file, uploaded to Content > Files (e.g. layout-v1.js). Paste its link to switch versions; paste an older link to roll back."
+    },
+    {
+      "type": "text",
+      "id": "noscript",
+      "label": "Message without JavaScript",
+      "default": "LAYOUT needs JavaScript turned on."
+    }
+  ],
+  "presets": [{ "name": "LAYOUT" }]
+}
+{% endschema %}
