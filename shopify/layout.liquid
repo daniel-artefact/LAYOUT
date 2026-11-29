@@ -3,8 +3,8 @@
   The app file is set in the Script URL setting (a file in Content > Files; assets/layout.js is only a fallback), built from the LAYOUT source (build_shopify.py).
   It runs in an iframe, so theme styles and app styles can't touch each other. Designs stay in the visitor's browser.
 {%- endcomment -%}
-<div class="layout-section" {{ section.shopify_attributes }}>
-  <layout-app class="layout-section__app"></layout-app>
+<div class="layout-section" style="background: #161513;" {{ section.shopify_attributes }}>
+  <layout-app class="layout-section__app" style="display: block; height: calc(100svh - var(--header-group-height, var(--header-height, 0px))); min-height: 640px;"></layout-app>
   <noscript><p>{{ section.settings.noscript | escape }}</p></noscript>
 </div>
 
