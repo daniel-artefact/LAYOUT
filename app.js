@@ -644,7 +644,15 @@
       return { X: L.x0 + dx * t, Y: L.y0 + dy * t };
     }
     svg.addEventListener('wheel', function (e) { e.preventDefault(); var p = toWorld(e); zoom(e.deltaY > 0 ? 1.15 : 0.87, p.x, p.y); }, { passive: false });
+    /* two fingers: pinch to zoom, and move both to pan. The point under the fingers stays under them. */
+    var fingers = {}, pinch = null;
+    function two() { var k = Object.keys(fingers); return k.length === 2 ? [fingers[k[0]], fingers[k[1]]] : null; }
+    function pinchState() { var t = two(), dx = t[0].x - t[1].x, dy = t[0].y - t[1].y; return { d: Math.max(10, Math.sqrt(dx * dx + dy * dy)), mx: (t[0].x + t[1].x) / 2, my: (t[0].y + t[1].y) / 2 }; }
     svg.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') {
+        fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        if (two()) { var ps = pinchState(), at = toWorld({ clientX: ps.mx, clientY: ps.my }); pan = null; drag = null; pinch = { d: ps.d, w: view.w, h: view.h, X: at.x, Y: at.y }; e.preventDefault(); return; }
+      }
       closeEdit(true);
       var hit = e.target.closest ? e.target.closest('[data-act],[data-edit],[data-editf],[data-tl],[data-cp],[data-seg],[data-bar],[data-axle]') : null;
       if (!hit) { pan = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, inBox: !!(e.target.closest && e.target.closest('[data-tbpanel]')) }; svg.setPointerCapture(e.pointerId); return; }
@@ -702,6 +710,14 @@
       if (why) flash('Stopped: ' + why + '.'); else update();
     });
     svg.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch' && fingers[e.pointerId]) fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (pinch) {
+        if (!two()) return;
+        var ps = pinchState(), k = pinch.d / ps.d, nw = Math.max(15, Math.min(4000, pinch.w * k)); k = nw / pinch.w;
+        view.w = nw; view.h = pinch.h * k;
+        var now = toWorld({ clientX: ps.mx, clientY: ps.my }); view.x += pinch.X - now.x; view.y += pinch.Y - now.y;
+        svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].join(' ')); return;
+      }
       if (pan) { var sc = toWorld(e).sc; view.x = pan.vx - (e.clientX - pan.x) * sc; view.y = pan.vy - (e.clientY - pan.y) * sc; svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].join(' ')); return; }
       if (!drag) { /* hover: show where a click would place a point */
         var g = $('ghost'), tg = e.target; if (!g) return;
@@ -737,6 +753,8 @@
       update();
     });
     ['pointerup', 'pointercancel'].forEach(function (n) { svg.addEventListener(n, function (e) {
+      delete fingers[e.pointerId];
+      if (pinch) { if (!two()) { pinch = null; draw(); } pan = null; drag = null; return; }
       /* a plain click away from the box (not a pan) closes it */
       if (pan && n === 'pointerup' && !pan.inBox && sel.t !== 'none' && Math.abs(e.clientX - pan.x) < 4 && Math.abs(e.clientY - pan.y) < 4) { sel = { t: 'none' }; draw(); }
       pan = null; drag = null;
