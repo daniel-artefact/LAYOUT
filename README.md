@@ -27,13 +27,10 @@ Copyright 2026 ARTEFACT. All rights reserved. Private repository.
 - Reynolds round-oval-round oval height (26.3) is calculated, not from the drawing.
 - Stock stay data comes from maker drawings, not measured tubes.
 
-## Accounts and saved designs (prototype, `accounts` branch)
+## Saved designs (`accounts` branch)
 
-- `account.js` adds a "My designs" panel: name a design, save it, open it later, delete it.
-- With no backend set, designs are kept in the browser. This is how `dist/index.html` is built by default.
-- With a Supabase project, saving asks for an email sign-in link (no password) and designs are stored against that account. Using the tool never needs a sign-in.
-- Pro access is the `pro` flag in the `profiles` table, set by hand. It only shows a PRO badge for now.
-- Set up: run `supabase/schema.sql` once in the project's SQL editor, then build with
-  `LAYOUT_CLOUD_URL=... LAYOUT_CLOUD_KEY=... python3 build.py`. Use the publishable key, never the secret one.
-- The Shopify build leaves accounts out, so the live page is unchanged.
-- Tested against a stand-in backend only. The real sign-in and database calls are not yet tested.
+- `designs.js` adds a "My designs" panel. There are no accounts and no sign-in.
+- **Save .bike file / Open .bike file**: one design as a file on the person's own computer. The file is JSON with a format version (`v`). When the design data changes shape, raise `BIKE_V` and add a step to `UPGRADES` in `designs.js` so older files still open.
+- **Keep in this browser**: a short list of named designs in browser storage.
+- The Shopify build leaves the panel out, so the live page is unchanged.
+- An email sign-in version (Supabase) was built and removed on 2026-12-01; it is in this branch's history.
