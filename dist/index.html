@@ -2052,7 +2052,7 @@ if (typeof module !== 'undefined') module.exports = { DRIVETRAINS: DRIVETRAINS, 
     var sub = el('p', { 'class': 'hint', style: 'margin:0;font-size:13px;line-height:1.5' }, 'Save your designs to your account and open them on any device. No password: we email you a sign-in link.');
     var em = el('input', { id: 'welcomeEmail', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email', style: field });
     var lab = el('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.4;color:var(--muted);cursor:pointer' });
-    var opt = el('input', { id: 'welcomeOptin', type: 'checkbox', style: 'margin:2px 0 0;flex:none' });
+    var opt = el('input', { id: 'welcomeOptin', type: 'checkbox', checked: '', style: 'margin:2px 0 0;flex:none' });
     lab.appendChild(opt); lab.appendChild(el('span', null, 'Email me new tools, parts and framebuilding notes.'));
     var go = el('button', { 'class': 'primary', type: 'button', id: 'welcomeGo' }, 'Email me a sign-in link');
     var msg = el('p', { 'class': 'hint', id: 'welcomeMsg' });
