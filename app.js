@@ -107,6 +107,11 @@
     $('clears').addEventListener('click', function () { state.showClear = !state.showClear; syncDims(); update(); });
     $('dims').addEventListener('click', function () { state.showDims = !state.showDims; syncDims(); update(); });
     $('reset').addEventListener('click', function () { var keep = state.vertical; state = userDefault() || clone(DEFAULT_STATE); state.vertical = keep; lastGood = null; sel = { t: 'cp', sfx: 'D', i: 0 }; syncAll(); update(); });
+    /* for account.js: read the design as plain data, or load one */
+    window.LAYOUT = {
+      get: function () { return JSON.parse(snap()); },
+      set: function (o) { if (!o || typeof o !== 'object') return; var keep = state.vertical, next = clone(DEFAULT_STATE); for (var k in DEFAULT_STATE) if (k in o && !VIEW_KEYS[k]) next[k] = o[k]; for (var v in VIEW_KEYS) if (v in state) next[v] = state[v]; state = next; state.vertical = keep; lastGood = null; sel = { t: 'cp', sfx: 'D', i: 0 }; syncAll(); update(); }
+    };
     $('setDefault').addEventListener('click', function () {
       try { localStorage.setItem(DKEY, JSON.stringify(state)); $('defStatus').textContent = 'Saved as your default on this browser.'; }
       catch (e) { $('defStatus').textContent = 'This browser would not store the default.'; }

@@ -8,7 +8,8 @@ notice = re.search(r'<!--\n(.*?)\n-->', t, re.S).group(1)
 doc = (t.replace('/*DROPOUT_JSON*/', open('dropout_min.json').read().strip())
         .replace('/*DROPOUT26_JSON*/', open('dropout_udh26_min.json').read().strip())
         .replace('/*DROPOUT26_SIDE*/', '{}')  # side views are stored for later and not drawn yet: left out of the web build
-        .replace('/*CORE_JS*/', open('core.js').read()).replace('/*APP_JS*/', open('app.js').read()))
+        .replace('/*CORE_JS*/', open('core.js').read()).replace('/*APP_JS*/', open('app.js').read())
+        .replace('/*ACCOUNT_JS*/', '').replace('/*CLOUD_URL*/', '').replace('/*CLOUD_KEY*/', ''))  # accounts are not in the Shopify build yet
 assert '/*' + 'DROPOUT' not in doc
 payload = json.dumps(doc).replace('</', '<\\/')
 js = '/*\n' + notice + '\n*/\n' + '''(function () {
