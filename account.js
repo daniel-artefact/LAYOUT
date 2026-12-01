@@ -54,18 +54,55 @@
       var em = el('input', { id: 'acctEmail', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email for sign-in link', style: nameIn.getAttribute('style') });
       var go = el('button', { type: 'button', id: 'signIn' }, 'Email me a sign-in link');
       var note = el('p', { 'class': 'hint' }, 'Sign in to save designs to your account. No password.');
-      go.addEventListener('click', function () {
-        var v = em.value.trim();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { say('Enter your email first.'); em.focus(); return; }
-        go.disabled = true; say('Sending the link...');
-        db.auth.signInWithOtp({ email: v, options: { emailRedirectTo: location.href.split('#')[0] } }).then(function (r) {
-          go.disabled = false; say(r.error ? 'Could not send the link: ' + r.error.message : 'Check your email for the sign-in link.');
-        });
-      });
+      go.addEventListener('click', function () { sendLink(em, null, go, say); });
       em.addEventListener('input', function () { say(''); });
       acct.appendChild(note); acct.appendChild(em); acct.appendChild(go);
     }
   }
+
+
+  /* ---------- sign-in link ---------- */
+  function sendLink(emailEl, optEl, btn, tell) {
+    var v = emailEl.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { tell('Enter your email first.'); emailEl.focus(); return; }
+    if (!db) { tell('The account service is still loading. Try again in a moment.'); return; }
+    var opts = { emailRedirectTo: location.href.split('#')[0] };
+    if (optEl) opts.data = { newsletter: !!optEl.checked };
+    btn.disabled = true; tell('Sending the link...');
+    db.auth.signInWithOtp({ email: v, options: opts }).then(function (r) {
+      btn.disabled = false; tell(r.error ? 'Could not send the link: ' + r.error.message : 'Check your email for the sign-in link. You can keep working.');
+    });
+  }
+
+  /* ---------- welcome popup: shown on opening the tool until the person signs in or continues without ---------- */
+  var WKEY = 'cs-layout-welcome-v1', pop = null;
+  function closePop(remember) { if (!pop) return; pop.remove(); pop = null; document.removeEventListener('keydown', popKey, true); if (remember) try { localStorage.setItem(WKEY, '1'); } catch (e) {} }
+  function popKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } }
+  function openPop() {
+    if (pop) return;
+    var field = nameIn.getAttribute('style');
+    pop = el('div', { id: 'welcome', style: 'position:fixed;inset:0;z-index:50;background:rgba(10,10,9,0.72);display:flex;align-items:center;justify-content:center;padding:20px' });
+    var card = el('div', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'welcomeTitle', style: 'width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);padding:28px;display:flex;flex-direction:column;gap:14px' });
+    var h = el('h2', { id: 'welcomeTitle', style: 'margin:0;font-family:var(--display);font-stretch:125%;font-weight:700;font-size:22px;line-height:1.1;letter-spacing:0.02em;text-transform:uppercase;color:var(--vellum)' }, 'Log in to save');
+    var sub = el('p', { 'class': 'hint', style: 'margin:0;font-size:13px;line-height:1.5' }, 'Save your designs to your account and open them on any device. No password: we email you a sign-in link.');
+    var em = el('input', { id: 'welcomeEmail', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email', style: field });
+    var lab = el('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.4;color:var(--muted);cursor:pointer' });
+    var opt = el('input', { id: 'welcomeOptin', type: 'checkbox', style: 'margin:2px 0 0;flex:none' });
+    lab.appendChild(opt); lab.appendChild(el('span', null, 'Email me new tools, parts and framebuilding notes.'));
+    var go = el('button', { 'class': 'primary', type: 'button', id: 'welcomeGo' }, 'Email me a sign-in link');
+    var msg = el('p', { 'class': 'hint', id: 'welcomeMsg' });
+    var skip = el('button', { 'class': 'text', type: 'button', id: 'welcomeSkip', style: 'align-self:center' }, 'Continue (you can log in later)');
+    go.addEventListener('click', function () { sendLink(em, opt, go, function (t) { msg.textContent = t; }); });
+    em.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); e.stopPropagation(); });
+    em.addEventListener('input', function () { msg.textContent = ''; });
+    skip.addEventListener('click', function () { closePop(true); });
+    pop.addEventListener('mousedown', function (e) { if (e.target === pop) closePop(true); });
+    [h, sub, em, lab, go, msg, skip].forEach(function (n) { card.appendChild(n); });
+    pop.appendChild(card); document.body.appendChild(pop);
+    document.addEventListener('keydown', popKey, true);
+    em.focus();
+  }
+  function maybePop() { var seen = false; try { seen = !!localStorage.getItem(WKEY); } catch (e) {} if (!user && !seen) openPop(); }
 
   /* ---------- where designs are kept ---------- */
   var local = {
@@ -104,7 +141,7 @@
 
   /* ---------- start ---------- */
   renderAcct(); refresh();
-  if (!HAS_CLOUD) return;
+  if (!HAS_CLOUD) { if (location.hash === '#login-preview') openPop(); return; }
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onerror = function () { say('The account service did not load. Designs cannot be saved right now.'); };
@@ -112,6 +149,7 @@
     db = window.supabase.createClient(CFG.url, CFG.key);
     db.auth.onAuthStateChange(function (evt, session) {
       user = session ? session.user : null; pro = false; renderAcct();
+      if (user) closePop(false); else if (evt === 'INITIAL_SESSION') maybePop();
       /* run after the auth callback returns: calling the client from inside it can deadlock */
       setTimeout(function () {
         refresh().then(function () { if (user && pendingName) { nameIn.value = pendingName; pendingName = null; save(); } });
