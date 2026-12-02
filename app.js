@@ -715,6 +715,11 @@
       if (why) flash('Stopped: ' + why + '.'); else update();
     });
     svg.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'mouse') { /* crosshair and position readout: X = mm behind the BB, Y = mm from the centerline, drive side positive */
+        var cr = svg.parentNode.getBoundingClientRect(), wp = Wd(toWorld(e));
+        $('xhH').hidden = false; $('xhV').hidden = false; $('xhH').style.top = (e.clientY - cr.top) + 'px'; $('xhV').style.left = (e.clientX - cr.left) + 'px';
+        $('stXY').textContent = 'X ' + wp.X.toFixed(1) + '  Y ' + wp.Y.toFixed(1) + ' mm';
+      }
       if (e.pointerType === 'touch' && fingers[e.pointerId]) fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (pinch) {
         if (!two()) return;
@@ -764,7 +769,7 @@
       if (pan && n === 'pointerup' && !pan.inBox && sel.t !== 'none' && Math.abs(e.clientX - pan.x) < 4 && Math.abs(e.clientY - pan.y) < 4) { sel = { t: 'none' }; draw(); }
       pan = null; drag = null;
     }); });
-    svg.addEventListener('pointerleave', function () { var g = $('ghost'); if (g && !drag) g.setAttribute('visibility', 'hidden'); });
+    svg.addEventListener('pointerleave', function () { var g = $('ghost'); if (g && !drag) g.setAttribute('visibility', 'hidden'); $('xhH').hidden = true; $('xhV').hidden = true; $('stXY').textContent = ''; });
   }
 
   /* ---------- typing a value ---------- */
@@ -805,7 +810,23 @@
     if (!fromHist) { clearTimeout(htimer); htimer = setTimeout(commitHist, 400); }
     var sig = [state.old, state.dt, state.showTiles, state.paper, state.showStay, state.vertical && state.symmetric, state.vertical].join('|');
     if (sig !== lastSig) { view = null; lastSig = sig; }
-    draw(); renderInfo(); persist();
+    draw(); renderInfo(); renderStatus(); persist();
+  }
+  /* status line: the worst value of each check, in the same three colors as on the drawing */
+  function renderStatus() {
+    var box = $('stChecks'); if (!box) return;
+    var items = [], n1 = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+    if (state.showStay && model) {
+      ['crank', 'ring'].forEach(function (kind) {
+        var worst = null; (model.clear || []).forEach(function (c) { if (c.kind === kind && (worst === null || c.d < worst.d)) worst = c; });
+        if (worst) items.push([kind === 'crank' ? 'Crank arm' : 'Chainring', worst.d, clearGrade(worst)]);
+      });
+      var gaps = [state.chainD.gap]; if (!state.symmetric) gaps.push(state.chainN.gap);
+      var gp = Math.min.apply(null, gaps); if (isFinite(gp)) items.push(['BB edge', gp, gp >= 6 ? 'ok' : gp > 4 ? 'warn' : 'bad']);
+      var hood = null; ['drive', 'nds'].forEach(function (k) { var st = model.stays[k], H = st && st.hood; if (!H || !(H.v1 > H.v0)) return; var d = Math.min(H.e0 - H.v0, H.v1 - H.e1); if (hood === null || d < hood) hood = d; });
+      if (hood !== null) items.push(['Hood', hood, hood >= 3 ? 'ok' : hood >= -0.5 ? 'warn' : 'bad']);
+    }
+    box.innerHTML = items.map(function (q) { return '<span class="st ' + q[2] + '"><i></i>' + esc(q[0]) + ' ' + n1(q[1]) + '</span>'; }).join('');
   }
   function renderInfo() {
     var T = tileLayout(model, state.paper), n = T.cols * T.rows;

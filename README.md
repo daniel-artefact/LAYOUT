@@ -1,8 +1,8 @@
 # LAYOUT
 
-ARTEFACT's chainstay layout tool. Top view, BB to the right. Pick dropouts, axle spacing, tire, drivetrain and BB shell, design a chainstay between the clearances, and print it 1:1 as a PDF.
+Chainstay layout tool by NOT TO SCALE (nts.bike), an ARTEFACT LLC brand. Top view, BB to the right. Pick dropouts, axle spacing, tire, drivetrain and BB shell, design a chainstay between the clearances, and print it 1:1 as a PDF.
 
-Copyright 2026 ARTEFACT. All rights reserved. Private repository.
+Copyright 2026 ARTEFACT LLC. All rights reserved. Private repository.
 
 ## Files
 
@@ -34,3 +34,12 @@ Copyright 2026 ARTEFACT. All rights reserved. Private repository.
 - **Keep in this browser**: a short list of named designs in browser storage.
 - The Shopify build leaves the panel out, so the live page is unchanged.
 - An email sign-in version (Supabase) was built and removed on 2026-12-01; it is in this branch's history.
+
+## v2: NOT TO SCALE dark mode (`v2-nts-dark` branch, 2026-12-02)
+
+- Built on `accounts`, so it includes .bike saving. This is the build that goes to nts.bike (`nottoscale` repo, `public/tools/layout/index.html`).
+- "Toner" ground from the NTS style guide: ink ground `#141414`, paper lines `#E7E5E1`. Type is Michroma (headings), Libre Franklin (reading), Share Tech Mono (data, labels, buttons).
+- Green acts (`#44695C`, primary button), blue informs (`#8DB0DA` on dark: labels, tire lines). Control points keep the original rust `#C46B4E` on purpose: green reads as "good" and would be confused with the check colors.
+- AutoCAD nods: crosshair cursor on the drawing, X/Y axis icon, and a status line with the worst crank arm, chainring, BB edge and hood numbers plus the cursor position in mm.
+- Not built: the MODEL / SHEET tabs from the mockup.
+- The Shopify bundle (`build_shopify.py`) has not been rebuilt or checked in this style; artefact.bike still runs v1.
